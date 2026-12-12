@@ -4,7 +4,7 @@
   const U = RD.util;
 
   RD.config = {
-    minPlayers: 4,
+    minPlayers: 2,
     maxPlayers: 10,
     turnMs: 25000,
     discussMs: 60000,

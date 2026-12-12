@@ -22,6 +22,7 @@
     if (!app.me) html = setup(app);
     else if (!app.netReady) html = connecting(app);
     else if (app.view === 'home') html = home(app);
+    else if (app.state && app.room && app.room.mode === 'duel') html = duel(app);
     else if (app.state) html = room(app);
     else html = loadingRoom(app);
     el.innerHTML = html;
@@ -88,6 +89,8 @@
       '<input data-input="joincode" placeholder="كود الغرفة" maxlength="10" autocapitalize="characters" autocomplete="off">' +
       '<button class="btn" data-act="join-room">انضم</button>' +
       '</div>' +
+      '<button class="btn" data-act="duel">١ ضد ١ — ارسم وخمّن</button>' +
+      '<p class="hint">واحد يرسم والتاني يخمّن بالكتابة: ٦٠ ثانية لكل دور، وأول واحد يوصل ٥ نقاط يكسب.</p>' +
       '<button class="btn ghost" data-act="single">لعبة على جوال واحد</button>' +
       '<p class="hint">على جوال واحد: كل اللاعبين معاك على نفس الجهاز، من غير إنترنت.</p>' +
       '</div>' +
@@ -170,7 +173,7 @@
       return (
         '<div class="card">' +
         '<div class="lbl">لاعبين الجوال الواحد <span class="muted">' + s.players.length + '/' + s.maxPlayers + '</span></div>' +
-        playerList(app, s, (p) => (s.players.length > 1 ? '<button class="mini ghost" data-act="del-local" data-id="' + esc(p.id) + '">حذف</button>' : '')) +
+        playerList(app, s, (p) => (s.players.length > 2 ? '<button class="mini ghost" data-act="del-local" data-id="' + esc(p.id) + '">حذف</button>' : '')) +
         '<form class="row" data-form="add-local"><input name="pname" placeholder="اسم اللاعب" maxlength="18"><button class="btn" type="submit">ضيف</button></form>' +
         '<p class="hint">محتاجين ' + s.minPlayers + ' لاعبين على الأقل. الجوال بيلف بينكم عشان كل واحد يشوف بطاقته.</p>' +
         '<button class="btn primary" data-act="start"' + (canStart ? '' : ' disabled') + '>ابدأ اللعبة</button>' +
@@ -290,7 +293,7 @@
 
   function vote(app, s) {
     const tiebreak = s.phase === 'tiebreak';
-    const pool = tiebreak ? s.candidates : s.players.filter((p) => p.id !== app.me.id).map((p) => p.id);
+    const pool = (tiebreak ? s.candidates : s.players.map((p) => p.id)).filter((id) => id !== app.me.id);
     const voted = app.myVote;
     const total = s.mode === 'single' ? 1 : s.players.filter((p) => p.online).length;
     const buttons = pool
@@ -352,6 +355,85 @@
       '<button class="btn ghost" data-act="leave">خروج</button>' +
       '</div>' +
       '</div>'
+    );
+  }
+
+  /* ---------- ١ ضد ١ ---------- */
+
+  function duel(app) {
+    const s = app.state;
+    const me = app.me.id;
+    const nameOfId = (id) => {
+      const p = s.players.find((x) => x.id === id);
+      return p ? p.name : id;
+    };
+    const colorOfId = (id) => {
+      const p = s.players.find((x) => x.id === id);
+      return p ? p.color : '#888';
+    };
+    const other = s.players.find((p) => p.id !== me) || { id: '', name: '…', color: '#555' };
+    const myScore = s.scores[me] || 0;
+    const theirScore = s.scores[other.id] || 0;
+
+    if (s.phase === 'wait') {
+      const link = RD.shareLink ? RD.shareLink(app.room.code) : app.room.code;
+      return (
+        '<div class="card center">' +
+        '<div class="lbl">١ ضد ١ — ارسم وخمّن</div>' +
+        '<div class="code">' + esc(app.room.code) + '</div>' +
+        '<div class="row"><div class="linkbox" data-selectable dir="ltr">' + esc(link) + '</div><button class="btn" data-act="copy-link">انسخ</button></div>' +
+        '<p class="hint">ابعت اللينك لصاحبك، وأول ما يدخل بنبدأ على طول.</p>' +
+        playerList(app, s) +
+        '<button class="btn ghost" data-act="leave">إلغاء</button>' +
+        '</div>'
+      );
+    }
+
+    const score =
+      '<div class="duel-score">' +
+      '<div class="side"><span class="dot" style="background:' + colorOfId(me) + '"></span><span>انت</span><b>' + myScore + '</b></div>' +
+      '<div class="target">لحد ' + s.target + '</div>' +
+      '<div class="side"><span class="dot" style="background:' + other.color + '"></span><span>' + esc(other.name) + '</span><b>' + theirScore + '</b></div>' +
+      '</div>';
+
+    if (s.phase === 'play') {
+      const isDrawer = s.drawerId === me;
+      const bar =
+        '<div class="bar"><span>الجولة <b>' + s.round + '</b></span><span class="timer" data-timer>' + U.fmt(s.msLeft) + '</span></div>';
+      const wordBox = isDrawer
+        ? '<div class="word-hint">الكلمة: <b>' + esc(app.duelWord || '') + '</b> · الفئة: ' + esc(app.duelCategory || '') + '</div>'
+        : '';
+      const controls = isDrawer
+        ? '<p class="hint center">' + esc(other.name) + ' بيخمّن… ارسم من غير ما تكتب الكلمة.</p>'
+        : '<form class="row" data-form="d-guess"><input name="g" data-guess-input value="' + esc(app.draftGuess || '') + '" placeholder="اكتب الكلمة" maxlength="30" autocomplete="off" autocapitalize="off"><button class="btn" type="submit">خمّن</button></form>' +
+          (s.lastJudge
+            ? '<p class="judge ' + (s.lastJudge.verdict === 'close' ? 'close' : 'wrong') + '">' +
+              (s.lastJudge.verdict === 'close' ? 'قريّب!' : 'غلط') + ' — «' + esc(s.lastJudge.text) + '»</p>'
+            : '<p class="hint center">اكتب اللي شايفه في الرسمة.</p>');
+      return score + bar + wordBox + '<canvas id="board" width="1000" height="700"></canvas>' + controls;
+    }
+
+    if (s.phase === 'between') {
+      const r = s.lastResult || {};
+      return (
+        '<div class="card center">' +
+        score +
+        '<div class="verdict">' + (r.correct ? 'صح!' : 'الوقت خلص') + '</div>' +
+        '<p>الكلمة كانت <b>' + esc(r.word || '') + '</b></p>' +
+        '<p class="hint">' + (r.correct ? esc(nameOfId(r.byId)) + ' خد نقطة' : 'محدش عرفها') + ' — الجولة الجاية بتبدأ لوحدها</p>' +
+        '</div>'
+      );
+    }
+
+    const won = s.winner === me;
+    return (
+      '<div class="card center result ' + (won ? 'win-room' : 'win-imposter') + '">' +
+      '<div class="verdict">' + (won ? 'انت كسبت' : esc(nameOfId(s.winner)) + ' كسب') + '</div>' +
+      '<div class="reveal-rows"><div>النتيجة: <b>' + myScore + ' — ' + theirScore + '</b></div></div>' +
+      '<div class="row">' +
+      (app.room.role === 'host' ? '<button class="btn primary" data-act="d-again">لعبة جديدة</button>' : '') +
+      '<button class="btn ghost" data-act="leave">خروج</button>' +
+      '</div></div>'
     );
   }
 

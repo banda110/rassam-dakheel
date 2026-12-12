@@ -20,6 +20,9 @@
     myVote: null,
     localInk: 0,
     open: null,
+    duelWord: null,
+    duelCategory: null,
+    draftGuess: '',
     error: '',
     _sig: '',
     _prevPhase: '',
@@ -64,7 +67,13 @@
 
   const isAuthority = () => app.room && app.room.role !== 'client';
   // في وضع الجوال الواحد اللي بيرسم هو صاحب الدور، مش "صاحب الآيدي".
-  const drawerId = () => (app.state && app.state.mode === 'single' ? app.state.currentPlayerId : app.me.id);
+  const drawerId = () => {
+    const s = app.state;
+    if (!s) return app.me.id;
+    if (s.mode === 'duel') return s.drawerId;
+    if (s.mode === 'single') return s.currentPlayerId;
+    return app.me.id;
+  };
   const myColor = () => {
     const p = app.state && app.state.players.find((x) => x.id === drawerId());
     return p ? p.color : '#f5b642';
@@ -74,10 +83,12 @@
     const c = U.$('#board');
     if (!c) return;
     paint();
-    const canDraw = () =>
-      app.state &&
-      app.state.phase === 'draw' &&
-      (app.state.mode === 'single' || app.state.currentPlayerId === app.me.id);
+    const canDraw = () => {
+      const s = app.state;
+      if (!s) return false;
+      if (s.mode === 'duel') return s.phase === 'play' && s.drawerId === app.me.id;
+      return s.phase === 'draw' && (s.mode === 'single' || s.currentPlayerId === app.me.id);
+    };
     const pos = (e) => {
       const r = c.getBoundingClientRect();
       return [(e.clientX - r.left) * (c.width / r.width), (e.clientY - r.top) * (c.height / r.height)];
@@ -195,13 +206,20 @@
         s.currentPlayerId,
         s.round,
         s.players.map((p) => p.id + (p.online ? '1' : '0') + p.name).join(','),
-        s.votedBy.length,
-        s.voteRound,
+        (s.votedBy || []).length,
+        s.voteRound || '',
         app.flipped ? 1 : 0,
         app.card ? (app.card.imposter ? 'i' : 'w') : '',
         app.myVote || '',
         Array.from(app.revealedIds).join(''),
         app.friends.map((f) => f.id + (f.online ? 1 : 0)).join('|'),
+        s.mode,
+        s.round,
+        s.drawerId || '',
+        s.mode === 'duel' ? JSON.stringify(s.scores) : '',
+        s.lastJudge ? s.lastJudge.text + s.lastJudge.verdict : '',
+        s.lastResult ? s.lastResult.word + (s.lastResult.correct ? 'y' : 'n') : '',
+        app.duelWord || '',
       ].join(';')
     );
   }
@@ -210,9 +228,17 @@
     const next = sig();
     if (!force && next === app._sig) return;
     app._sig = next;
+    const typing = document.activeElement && document.activeElement.matches('[data-guess-input]');
     RD.ui.render(app);
     RD.ui.banner(app);
-    if (app.state && app.state.phase === 'draw') attachBoard();
+    if (typing) {
+      const input = U.$('[data-guess-input]');
+      if (input) {
+        input.focus();
+        input.setSelectionRange(input.value.length, input.value.length);
+      }
+    }
+    if (app.state && (app.state.phase === 'draw' || (app.state.mode === 'duel' && app.state.phase === 'play'))) attachBoard();
   }
 
   /* ---------- محرك اللعبة ---------- */
@@ -220,16 +246,30 @@
   function onEngineChange(s) {
     app.state = s;
     app.deadline = s.msLeft ? Date.now() + s.msLeft : 0;
-    if (app.engine) app.revealedIds = new Set(Object.keys(app.engine.revealed));
+    if (app.engine && app.engine.revealed) app.revealedIds = new Set(Object.keys(app.engine.revealed));
     if (s.phase !== app._prevPhase) {
       app.flipped = false;
       app.myVote = null;
+      app.draftGuess = '';
       if (s.phase === 'lobby') {
         app.card = null;
         app.flipped = false;
       }
       if (s.phase === 'reveal' && isAuthority()) app.card = app.engine.cardFor(app.me.id);
       app._prevPhase = s.phase;
+    }
+    if (app.room && app.room.role === 'host' && app.room.mode === 'duel') {
+      net.broadcast({ t: 'd-state', state: s });
+      s.players.forEach((p) => {
+        if (p.id === app.me.id) return;
+        const w = app.engine.wordFor(p.id);
+        net.send(p.id, { t: 'd-word', word: w.word, category: w.category });
+      });
+      const mine = app.engine.wordFor(app.me.id);
+      app.duelWord = mine.word;
+      app.duelCategory = mine.category;
+      render();
+      return;
     }
     if (app.room && app.room.role === 'host') {
       net.broadcast({ t: 'state', state: s });
@@ -313,6 +353,17 @@
     app.engine.addPlayer(app.me.id, app.me.name);
   }
 
+  function createDuel() {
+    if (!app.netReady) return U.toast('لسه بنجهز الاتصال');
+    net.host(app.me.id, 'duel');
+    app.room = { role: 'host', mode: 'duel', code: app.me.id };
+    app.view = 'room';
+    app._prevPhase = '';
+    app.duelWord = null;
+    app.engine = new RD.DuelEngine({ onChange: onEngineChange });
+    app.engine.addPlayer(app.me.id, app.me.name);
+  }
+
   function startLocal() {
     app.room = { role: 'local', code: 'محلي' };
     app.view = 'room';
@@ -338,7 +389,8 @@
     app._prevPhase = '';
     render(true);
     try {
-      await net.join(code);
+      const res = await net.join(code);
+      if (res && res.mode === 'duel') app.room = { role: 'client', mode: 'duel', code };
     } catch (err) {
       app.room = null;
       app.view = 'home';
@@ -379,6 +431,21 @@
         }
       } else if (d.t === 'end') {
         app.open = null;
+      } else if (d.t === 'd-state') {
+        const prev = app._prevPhase;
+        app.state = d.state;
+        app.deadline = Date.now() + d.state.msLeft;
+        if (d.state.phase !== prev) {
+          app._prevPhase = d.state.phase;
+          app.duelWord = null;
+          app.draftGuess = '';
+        }
+        render();
+        if (d.state.phase === 'play') paint();
+      } else if (d.t === 'd-word') {
+        app.duelWord = d.word;
+        app.duelCategory = d.category;
+        render();
       } else if (d.t === 'closed') {
         U.toast('المضيف قفل الغرفة');
         leaveRoom();
@@ -387,12 +454,17 @@
 
     onJoinRequest(id, name) {
       if (!app.engine) return { ok: false, err: 'الغرفة مش جاهزة' };
+      if (app.room.mode === 'duel') return app.engine.addPlayer(id, name);
       if (app.state && app.state.phase !== 'lobby') return { ok: false, err: 'اللعبة بدأت، استنى الجولة الجاية' };
       return app.engine.addPlayer(id, name);
     },
 
     onPlayerJoined(id) {
       if (!app.engine) return;
+      if (app.room.mode === 'duel') {
+        if (app.engine.players.length === 2 && app.engine.phase === 'wait') app.engine.start(Date.now());
+        return;
+      }
       net.send(id, { t: 'state', state: app.engine.state() });
       net.send(id, { t: 'card', card: app.engine.cardFor(id) });
     },
@@ -421,6 +493,8 @@
         app.engine.ackReveal(id, now);
       } else if (d.t === 'done') {
         if (app.engine.currentPlayerId === id) app.engine.nextTurn(now);
+      } else if (d.t === 'd-guess') {
+        app.engine.guess(id, d.text, now);
       } else if (d.t === 'leave') {
         app.engine.removePlayer(id);
       }
@@ -474,6 +548,11 @@
       }
       case 'single':
         return startLocal();
+      case 'duel':
+        return createDuel();
+      case 'd-again':
+        if (app.room.role === 'host') eng.start(now);
+        return;
       case 'copy-link': {
         const link = RD.shareLink(app.room.code);
         U.toast(U.copy(link) ? 'اتنسخ' : 'مش قادر أنسخ، اختار اللينك بإيدك');
@@ -574,6 +653,10 @@
     }
   });
 
+  document.addEventListener('input', (e) => {
+    if (e.target.matches && e.target.matches('[data-guess-input]')) app.draftGuess = e.target.value;
+  });
+
   document.addEventListener('submit', (e) => {
     const form = e.target.closest('[data-form]');
     if (!form) return;
@@ -600,6 +683,16 @@
         form.fid.value = '';
         U.toast('اتضاف، بندور عليه');
       }
+      return;
+    }
+
+    if (kind === 'd-guess') {
+      const text = (form.g.value || '').trim();
+      if (!text) return;
+      form.g.value = '';
+      app.draftGuess = '';
+      if (app.room.role === 'host') app.engine.guess(app.me.id, text, Date.now());
+      else net.toHost({ t: 'd-guess', text });
       return;
     }
 

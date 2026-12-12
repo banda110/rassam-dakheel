@@ -505,6 +505,57 @@ canvas#board {
   background: var(--card-2);
 }
 
+/* ---------- ١ ضد ١ ---------- */
+
+.duel-score {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 10px 12px;
+  font-size: 14px;
+}
+
+.duel-score .side {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.duel-score .side b {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-2);
+}
+
+.duel-score .target {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.judge {
+  text-align: center;
+  font-size: 14px;
+  margin: 2px 0 0;
+  color: var(--muted);
+}
+
+.judge.close {
+  color: var(--accent-2);
+  font-weight: 700;
+}
+
+.judge.wrong {
+  color: var(--bad);
+}
+
+.center {
+  text-align: center;
+}
+
 /* ---------- النتيجة ---------- */
 
 .verdict {

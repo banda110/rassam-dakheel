@@ -245,7 +245,7 @@
           return;
         }
         this.room.conns.set(meta.id, conn);
-        conn.send({ t: 'welcome', code: this.room.code });
+        conn.send({ t: 'welcome', code: this.room.code, mode: this.room.mode || 'impostor' });
         if (this.cb.onPlayerJoined) this.cb.onPlayerJoined(meta.id);
       });
       conn.on('data', (d) => {
@@ -263,8 +263,8 @@
 
     /* ---------- المضيف ---------- */
 
-    host(code) {
-      this.room = { role: 'host', code, conns: new Map() };
+    host(code, mode) {
+      this.room = { role: 'host', code, mode: mode || 'impostor', conns: new Map() };
     },
 
     send(id, msg) {
@@ -320,7 +320,7 @@
             done = true;
             clearTimeout(timer);
             clearJoin();
-            resolve({ code: d.code });
+            resolve({ code: d.code, mode: d.mode || 'impostor' });
           } else if (d.t === 'reject') {
             done = true;
             clearTimeout(timer);
