@@ -260,6 +260,23 @@ form.card input + .lbl {
 
 /* ---------- الغرفة ---------- */
 
+.linkbox {
+  flex: 1;
+  min-width: 0;
+  background: #12141c;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #b9bfd2;
+  word-break: break-all;
+  direction: ltr;
+  text-align: left;
+  user-select: all;
+  -webkit-user-select: all;
+}
+
 .code {
   font-size: 38px;
   font-weight: 800;

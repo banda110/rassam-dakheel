@@ -183,7 +183,7 @@
       '<div class="card">' +
       '<div class="lbl">كود الغرفة</div>' +
       '<div class="code">' + esc(s.code) + '</div>' +
-      '<div class="row"><input readonly dir="ltr" data-selectable value="' + esc(link) + '"><button class="btn" data-act="copy-link">انسخ</button></div>' +
+      '<div class="row"><div class="linkbox" data-selectable dir="ltr">' + esc(link) + '</div><button class="btn" data-act="copy-link">انسخ</button></div>' +
       '<p class="hint">ابعت اللينك ده لأصحابك، أو خليهم يدخلوا الكود من عندهم.</p>' +
       '</div>' +
       '<div class="card">' +
