@@ -399,7 +399,8 @@
     if (s.phase === 'play') {
       const isDrawer = s.drawerId === me;
       const bar =
-        '<div class="bar"><span>الجولة <b>' + s.round + '</b></span><span class="timer" data-timer>' + U.fmt(s.msLeft) + '</span></div>';
+        '<div class="bar"><span>الجولة <b>' + s.round + '</b></span><span class="timer" data-timer>' + U.fmt(s.msLeft) + '</span>' +
+        '<button class="mini ghost" data-act="leave">خروج</button></div>';
       const wordBox = isDrawer
         ? '<div class="word-hint">الكلمة: <b>' + esc(app.duelWord || '') + '</b> · الفئة: ' + esc(app.duelCategory || '') + '</div>'
         : '';
