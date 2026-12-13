@@ -369,10 +369,10 @@
     app.view = 'room';
     app._prevPhase = '';
     app.engine = newEngine('single', 'محلي');
-    app.engine.addPlayer('p1', 'لاعب ١');
-    app.engine.addPlayer('p2', 'لاعب ٢');
-    app.engine.addPlayer('p3', 'لاعب ٣');
-    app.engine.addPlayer('p4', 'لاعب ٤');
+    app.engine.addPlayer('p1', 'لاعب 1');
+    app.engine.addPlayer('p2', 'لاعب 2');
+    app.engine.addPlayer('p3', 'لاعب 3');
+    app.engine.addPlayer('p4', 'لاعب 4');
   }
 
   async function joinRoom(rawCode) {
@@ -667,7 +667,7 @@
       const id = U.normId(form.id.value);
       const name = (form.name.value || '').trim() || id;
       if (!U.validId(id)) {
-        app.error = 'الآيدي لازم ٣ لـ١٠ حروف إنجليزي أو أرقام';
+        app.error = 'الآيدي لازم من 3 لـ10 حروف إنجليزي أو أرقام';
         render(true);
         return;
       }

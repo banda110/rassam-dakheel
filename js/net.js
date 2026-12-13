@@ -104,7 +104,7 @@
 
     addFriend(rawId) {
       const id = U.normId(rawId);
-      if (!U.validId(id)) return { ok: false, err: 'الآيدي ٣ لـ١٠ حروف وأرقام' };
+      if (!U.validId(id)) return { ok: false, err: 'الآيدي من 3 لـ10 حروف وأرقام' };
       if (this.me && id === this.me.id) return { ok: false, err: 'ده آيديك انت' };
       if (this.friends.has(id)) return { ok: false, err: 'موجود في قائمة أصحابك' };
       if (this.friends.size >= 40) return { ok: false, err: 'قائمة الأصدقاء مليانة' };

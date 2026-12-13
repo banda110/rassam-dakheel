@@ -40,7 +40,7 @@
       '<form class="card" data-form="identity">' +
       '<label class="lbl" for="f-id">آيديك</label>' +
       '<input id="f-id" name="id" value="' + esc(saved.id || '') + '" placeholder="مثال: ALI724" maxlength="10" autocapitalize="characters" autocomplete="off" spellcheck="false">' +
-      '<p class="hint">٣ لـ١٠ حروف إنجليزي وأرقام. بيكتبه انت بنفسك، وأصحابك بيضيفوك بيه.</p>' +
+      '<p class="hint">من 3 لـ10 حروف إنجليزي وأرقام. بيكتبه انت بنفسك، وأصحابك بيضيفوك بيه.</p>' +
       '<label class="lbl" for="f-name">اسمك</label>' +
       '<input id="f-name" name="name" value="' + esc(saved.name || '') + '" placeholder="الاسم اللي يشوفوه" maxlength="18" autocomplete="off">' +
       '<button class="btn primary" type="submit">يلا</button>' +
@@ -89,8 +89,8 @@
       '<input data-input="joincode" placeholder="كود الغرفة" maxlength="10" autocapitalize="characters" autocomplete="off">' +
       '<button class="btn" data-act="join-room">انضم</button>' +
       '</div>' +
-      '<button class="btn" data-act="duel">١ ضد ١ — ارسم وخمّن</button>' +
-      '<p class="hint">واحد يرسم والتاني يخمّن بالكتابة: ٦٠ ثانية لكل دور، وأول واحد يوصل ٥ نقاط يكسب.</p>' +
+      '<button class="btn" data-act="duel">واحد ضد واحد — ارسم وخمّن</button>' +
+      '<p class="hint">واحد يرسم والتاني يخمّن بالكتابة: 60 ثانية لكل دور، وأول واحد يوصل 5 نقاط يكسب.</p>' +
       '<button class="btn ghost" data-act="single">لعبة على جوال واحد</button>' +
       '<p class="hint">على جوال واحد: كل اللاعبين معاك على نفس الجهاز، من غير إنترنت.</p>' +
       '</div>' +
@@ -285,7 +285,7 @@
       '<p>اتكلموا: مين رسمه مش منطقي؟ ومين كان بيدور حول الكلمة؟</p>' +
       playerList(app, s) +
       '<div class="row">' +
-      (isHost ? '<button class="btn" data-act="extend">+٣٠ ثانية</button><button class="btn primary" data-act="tovote">يلا نصوّت</button>' : '<p class="hint">المضيف هو اللي بيحوّل للتصويت.</p>') +
+      (isHost ? '<button class="btn" data-act="extend">+30 ثانية</button><button class="btn primary" data-act="tovote">يلا نصوّت</button>' : '<p class="hint">المضيف هو اللي بيحوّل للتصويت.</p>') +
       '</div>' +
       '</div>'
     );
@@ -316,7 +316,7 @@
       return (
         '<div class="card center">' +
         '<div class="lbl">فرصة الدخيل الأخيرة</div>' +
-        '<p>انكشف! بيدوّر على الكلمة الصح من ٦ كلمات.</p>' +
+        '<p>انكشف! بيدوّر على الكلمة الصح من 6 كلمات.</p>' +
         '<div class="timer big" data-timer>' + U.fmt(s.msLeft) + '</div>' +
         '<p class="hint">استنوا لحد ما يختار.</p>' +
         '</div>'
@@ -325,7 +325,7 @@
     return (
       '<div class="card">' +
       '<div class="lbl">فرصتك الأخيرة</div>' +
-      '<p>اختار الكلمة الصح من ٦. لو عرفتها كسبت، لو غلطت الغرفة كسبت.</p>' +
+      '<p>اختار الكلمة الصح من 6. لو عرفتها كسبت، لو غلطت الغرفة كسبت.</p>' +
       '<div class="timer" data-timer>' + U.fmt(s.msLeft) + '</div>' +
       '<div class="guess-grid">' +
       s.guessWords.map((w) => '<button class="btn guess" data-act="guess" data-word="' + esc(w) + '">' + esc(w) + '</button>').join('') +
@@ -379,7 +379,7 @@
       const link = RD.shareLink ? RD.shareLink(app.room.code) : app.room.code;
       return (
         '<div class="card center">' +
-        '<div class="lbl">١ ضد ١ — ارسم وخمّن</div>' +
+        '<div class="lbl">واحد ضد واحد — ارسم وخمّن</div>' +
         '<div class="code">' + esc(app.room.code) + '</div>' +
         '<div class="row"><div class="linkbox" data-selectable dir="ltr">' + esc(link) + '</div><button class="btn" data-act="copy-link">انسخ</button></div>' +
         '<p class="hint">ابعت اللينك لصاحبك، وأول ما يدخل بنبدأ على طول.</p>' +

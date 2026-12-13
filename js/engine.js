@@ -59,7 +59,7 @@
 
     addPlayer(id, name) {
       if (this.phase !== 'lobby') return { ok: false, err: 'اللعبة بدأت خلاص' };
-      if (this.players.length >= this.cfg.maxPlayers) return { ok: false, err: 'الغرفة مليانة (١٠ لاعبين)' };
+      if (this.players.length >= this.cfg.maxPlayers) return { ok: false, err: 'الغرفة مليانة (10 لاعبين)' };
       if (this.players.some((p) => p.id === id)) return { ok: false, err: 'اللاعب موجود' };
       this.players.push({
         id,
